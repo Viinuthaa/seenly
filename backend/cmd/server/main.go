@@ -13,6 +13,8 @@ import (
 	"github.com/Viinuthaa/seenly/backend/internal/config"
 	"github.com/Viinuthaa/seenly/backend/internal/db"
 	"github.com/Viinuthaa/seenly/backend/internal/httpapi"
+	"github.com/Viinuthaa/seenly/backend/internal/store"
+	"github.com/Viinuthaa/seenly/backend/internal/tracking"
 )
 
 func main() {
@@ -41,9 +43,11 @@ func run() error {
 		return err
 	}
 
+	recorder := tracking.NewRecorder(store.New(conn), cfg.RecorderWorkers, cfg.RecorderBuffer)
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.New(conn),
+		Handler:           httpapi.New(conn, recorder, cfg.TokenPepper, cfg.IPSalt),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -58,6 +62,7 @@ func run() error {
 
 	select {
 	case err := <-errc:
+		recorder.Close()
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil
 		}
@@ -67,5 +72,7 @@ func run() error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	err = srv.Shutdown(shutdownCtx)
+	recorder.Close()
+	return err
 }
