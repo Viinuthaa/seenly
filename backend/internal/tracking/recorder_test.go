@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Viinuthaa/seenly/backend/internal/store"
 )
@@ -79,4 +80,48 @@ func (b *blockingStore) EmailByTokenHash(_ context.Context, _ string) (store.Ema
 
 func (b *blockingStore) RecordOpen(_ context.Context, _ store.Open) error {
 	return nil
+}
+
+func TestRecorderClassifiesOpensFromElapsedTime(t *testing.T) {
+	sent := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
+	fs := &fakeStore{emails: map[string]store.Email{
+		"mail": {ID: "email-1", TrackingEnabled: true, SentAt: sent},
+	}}
+	clock := sent.Add(5 * time.Minute)
+	r := newRecorder(fs, 1, 8, func() time.Time { return clock })
+
+	const gmailProxy = "Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)"
+	r.Submit(Job{TokenHash: "mail", IPHash: "ip", UserAgent: gmailProxy})
+	r.Submit(Job{TokenHash: "mail", IPHash: "ip", UserAgent: "curl/8.4.0"})
+	r.Close()
+
+	if len(fs.records) != 2 {
+		t.Fatalf("recorded %d opens, want 2", len(fs.records))
+	}
+	byAgent := map[string]store.Open{}
+	for _, o := range fs.records {
+		byAgent[o.UserAgent] = o
+	}
+	human := byAgent[gmailProxy]
+	if human.Classification != "human" || human.SecondsSinceSend != 300 || human.Confidence < 80 {
+		t.Fatalf("human open %+v", human)
+	}
+	bot := byAgent["curl/8.4.0"]
+	if bot.Classification != "automatic" || bot.Confidence < 90 {
+		t.Fatalf("automatic open %+v", bot)
+	}
+}
+
+func TestRecorderTreatsClockSkewAsInstantOpen(t *testing.T) {
+	sent := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
+	fs := &fakeStore{emails: map[string]store.Email{
+		"mail": {ID: "email-1", TrackingEnabled: true, SentAt: sent},
+	}}
+	r := newRecorder(fs, 1, 8, func() time.Time { return sent.Add(-time.Minute) })
+	r.Submit(Job{TokenHash: "mail", IPHash: "ip", UserAgent: "Mozilla/5.0 Chrome/119"})
+	r.Close()
+
+	if len(fs.records) != 1 || fs.records[0].SecondsSinceSend != 0 || fs.records[0].Classification != "automatic" {
+		t.Fatalf("unexpected records %+v", fs.records)
+	}
 }

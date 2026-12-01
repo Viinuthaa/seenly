@@ -25,6 +25,7 @@ type User struct {
 type Email struct {
 	ID              string
 	TrackingEnabled bool
+	SentAt          time.Time
 }
 
 type EmailSummary struct {
@@ -38,16 +39,19 @@ type EmailSummary struct {
 }
 
 type Open struct {
-	EmailID   string
-	IPHash    string
-	UserAgent string
+	EmailID          string
+	IPHash           string
+	UserAgent        string
+	SecondsSinceSend int
+	Classification   string
+	Confidence       int
 }
 
 func (s *Store) EmailByTokenHash(ctx context.Context, hash string) (Email, error) {
 	var e Email
 	err := s.db.QueryRowContext(ctx,
-		`select id, tracking_enabled from emails where token_hash = $1`, hash,
-	).Scan(&e.ID, &e.TrackingEnabled)
+		`select id, tracking_enabled, sent_at from emails where token_hash = $1`, hash,
+	).Scan(&e.ID, &e.TrackingEnabled, &e.SentAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Email{}, ErrNotFound
 	}
@@ -56,10 +60,9 @@ func (s *Store) EmailByTokenHash(ctx context.Context, hash string) (Email, error
 
 func (s *Store) RecordOpen(ctx context.Context, o Open) error {
 	_, err := s.db.ExecContext(ctx,
-		`insert into opens (email_id, ip_hash, user_agent, seconds_since_send)
-		 select id, $2, $3, greatest(0, extract(epoch from (now() - sent_at))::int)
-		 from emails where id = $1`,
-		o.EmailID, o.IPHash, o.UserAgent,
+		`insert into opens (email_id, ip_hash, user_agent, seconds_since_send, classification, confidence)
+		 values ($1, $2, $3, $4, $5, $6)`,
+		o.EmailID, o.IPHash, o.UserAgent, o.SecondsSinceSend, o.Classification, o.Confidence,
 	)
 	return err
 }

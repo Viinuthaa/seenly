@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Viinuthaa/seenly/backend/internal/classify"
 	"github.com/Viinuthaa/seenly/backend/internal/store"
 )
 
@@ -24,13 +25,18 @@ type Job struct {
 
 type Recorder struct {
 	store   OpenStore
+	now     func() time.Time
 	jobs    chan Job
 	wg      sync.WaitGroup
 	dropped atomic.Int64
 }
 
 func NewRecorder(s OpenStore, workers, buffer int) *Recorder {
-	r := &Recorder{store: s, jobs: make(chan Job, buffer)}
+	return newRecorder(s, workers, buffer, time.Now)
+}
+
+func newRecorder(s OpenStore, workers, buffer int, now func() time.Time) *Recorder {
+	r := &Recorder{store: s, now: now, jobs: make(chan Job, buffer)}
 	for i := 0; i < workers; i++ {
 		r.wg.Add(1)
 		go r.work()
@@ -79,7 +85,21 @@ func (r *Recorder) handle(j Job) {
 	if !email.TrackingEnabled {
 		return
 	}
-	err = r.store.RecordOpen(ctx, store.Open{EmailID: email.ID, IPHash: j.IPHash, UserAgent: j.UserAgent})
+
+	seconds := int(r.now().Sub(email.SentAt).Seconds())
+	if seconds < 0 {
+		seconds = 0
+	}
+	verdict := classify.Open(classify.Input{UserAgent: j.UserAgent, SecondsSinceSend: seconds})
+
+	err = r.store.RecordOpen(ctx, store.Open{
+		EmailID:          email.ID,
+		IPHash:           j.IPHash,
+		UserAgent:        j.UserAgent,
+		SecondsSinceSend: seconds,
+		Classification:   string(verdict.Class),
+		Confidence:       verdict.Confidence,
+	})
 	if err != nil {
 		slog.Error("record open", "err", err)
 	}

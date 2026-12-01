@@ -102,7 +102,7 @@ func TestListEmailsCountsOpensAndIsolatesUsers(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 3; i++ {
-		if err := s.RecordOpen(ctx, Open{EmailID: opened, IPHash: "ip", UserAgent: "ua"}); err != nil {
+		if err := s.RecordOpen(ctx, Open{EmailID: opened, IPHash: "ip", UserAgent: "ua", SecondsSinceSend: 60, Classification: "human", Confidence: 80}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -132,5 +132,31 @@ func TestListEmailsCountsOpensAndIsolatesUsers(t *testing.T) {
 	empty, err := s.ListEmails(ctx, "00000000-0000-0000-0000-000000000000", 50)
 	if err != nil || empty == nil || len(empty) != 0 {
 		t.Fatalf("unknown user: %v, %v", empty, err)
+	}
+}
+
+func TestRecordOpenPersistsClassification(t *testing.T) {
+	s, conn := testStore(t)
+	ctx := context.Background()
+
+	user, _ := s.UpsertUser(ctx, "sub-1", "me@example.com")
+	id, _ := s.CreateEmail(ctx, user.ID, "hash-1", "a@example.com", "Hi")
+	err := s.RecordOpen(ctx, Open{EmailID: id, IPHash: "iphash", UserAgent: "curl/8", SecondsSinceSend: 2, Classification: "automatic", Confidence: 95})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var class string
+	var confidence, seconds int
+	err = conn.QueryRowContext(ctx, `select classification, confidence, seconds_since_send from opens where email_id = $1`, id).Scan(&class, &confidence, &seconds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if class != "automatic" || confidence != 95 || seconds != 2 {
+		t.Fatalf("stored %q %d %d", class, confidence, seconds)
+	}
+	found, _ := s.EmailByTokenHash(ctx, "hash-1")
+	if found.SentAt.IsZero() {
+		t.Fatal("email lookup did not return sent_at")
 	}
 }
