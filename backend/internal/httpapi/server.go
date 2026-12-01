@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Viinuthaa/seenly/backend/internal/auth"
@@ -19,8 +20,11 @@ type Deps struct {
 	Sessions *auth.Sessions
 	Verifier IDVerifier
 	Users    Users
-	Pepper   string
-	IPSalt   string
+	Emails   Emails
+
+	Pepper        string
+	IPSalt        string
+	PublicBaseURL string
 }
 
 type Server struct {
@@ -29,8 +33,11 @@ type Server struct {
 	sessions *auth.Sessions
 	verifier IDVerifier
 	users    Users
-	pepper   string
-	ipSalt   string
+	emails   Emails
+
+	pepper        string
+	ipSalt        string
+	publicBaseURL string
 }
 
 func New(d Deps) http.Handler {
@@ -40,13 +47,17 @@ func New(d Deps) http.Handler {
 		sessions: d.Sessions,
 		verifier: d.Verifier,
 		users:    d.Users,
-		pepper:   d.Pepper,
-		ipSalt:   d.IPSalt,
+		emails:   d.Emails,
+
+		pepper:        d.Pepper,
+		ipSalt:        d.IPSalt,
+		publicBaseURL: strings.TrimRight(d.PublicBaseURL, "/"),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /t/{file}", s.pixel)
 	mux.HandleFunc("POST /v1/auth/google", s.login)
+	mux.HandleFunc("POST /v1/emails", s.authed(s.createEmail))
 	return mux
 }
 

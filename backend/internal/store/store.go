@@ -63,3 +63,13 @@ func (s *Store) UpsertUser(ctx context.Context, googleSub, email string) (User, 
 	).Scan(&u.ID, &u.Email)
 	return u, err
 }
+
+func (s *Store) CreateEmail(ctx context.Context, userID, tokenHash, recipient, subject string) (string, error) {
+	var id string
+	err := s.db.QueryRowContext(ctx,
+		`insert into emails (user_id, token_hash, recipient, subject)
+		 values ($1, $2, $3, $4) returning id`,
+		userID, tokenHash, recipient, subject,
+	).Scan(&id)
+	return id, err
+}

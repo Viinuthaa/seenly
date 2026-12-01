@@ -44,7 +44,8 @@ func run() error {
 		return err
 	}
 
-	recorder := tracking.NewRecorder(store.New(conn), cfg.RecorderWorkers, cfg.RecorderBuffer)
+	appStore := store.New(conn)
+	recorder := tracking.NewRecorder(appStore, cfg.RecorderWorkers, cfg.RecorderBuffer)
 
 	sessions := auth.NewSessions(cfg.SessionSecret, time.Duration(cfg.SessionTTLHours)*time.Hour)
 
@@ -55,9 +56,12 @@ func run() error {
 			Recorder: recorder,
 			Sessions: sessions,
 			Verifier: auth.NewGoogleVerifier(cfg.GoogleClientID, cfg.GoogleJWKSURL),
-			Users:    store.New(conn),
-			Pepper:   cfg.TokenPepper,
-			IPSalt:   cfg.IPSalt,
+			Users:    appStore,
+			Emails:   appStore,
+
+			Pepper:        cfg.TokenPepper,
+			IPSalt:        cfg.IPSalt,
+			PublicBaseURL: cfg.PublicBaseURL,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

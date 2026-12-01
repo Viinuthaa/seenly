@@ -56,3 +56,30 @@ func TestUpsertUserCreatesOnceAndUpdatesEmail(t *testing.T) {
 		t.Fatal("different google accounts share a user id")
 	}
 }
+
+func TestCreateEmailIsFoundByTokenHash(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+
+	user, err := s.UpsertUser(ctx, "sub-1", "me@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.CreateEmail(ctx, user.ID, "hash-abc", "dana@example.com", "Quick question")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found, err := s.EmailByTokenHash(ctx, "hash-abc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found.ID != id || !found.TrackingEnabled {
+		t.Fatalf("unexpected email %+v", found)
+	}
+	if _, err := s.CreateEmail(ctx, user.ID, "hash-abc", "x@example.com", ""); err == nil {
+		t.Fatal("duplicate token hash was accepted")
+	}
+	if _, err := s.EmailByTokenHash(ctx, "missing"); err != ErrNotFound {
+		t.Fatalf("missing hash returned %v, want ErrNotFound", err)
+	}
+}
