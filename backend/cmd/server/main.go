@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Viinuthaa/seenly/backend/internal/auth"
 	"github.com/Viinuthaa/seenly/backend/internal/config"
 	"github.com/Viinuthaa/seenly/backend/internal/db"
 	"github.com/Viinuthaa/seenly/backend/internal/httpapi"
@@ -45,9 +46,17 @@ func run() error {
 
 	recorder := tracking.NewRecorder(store.New(conn), cfg.RecorderWorkers, cfg.RecorderBuffer)
 
+	sessions := auth.NewSessions(cfg.SessionSecret, time.Duration(cfg.SessionTTLHours)*time.Hour)
+
 	srv := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.New(conn, recorder, cfg.TokenPepper, cfg.IPSalt),
+		Addr: ":" + cfg.Port,
+		Handler: httpapi.New(httpapi.Deps{
+			Pinger:   conn,
+			Recorder: recorder,
+			Sessions: sessions,
+			Pepper:   cfg.TokenPepper,
+			IPSalt:   cfg.IPSalt,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

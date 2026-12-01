@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Viinuthaa/seenly/backend/internal/auth"
 	"github.com/Viinuthaa/seenly/backend/internal/tracking"
 )
 
@@ -12,15 +13,30 @@ type Pinger interface {
 	PingContext(ctx context.Context) error
 }
 
+type Deps struct {
+	Pinger   Pinger
+	Recorder *tracking.Recorder
+	Sessions *auth.Sessions
+	Pepper   string
+	IPSalt   string
+}
+
 type Server struct {
 	pinger   Pinger
 	recorder *tracking.Recorder
+	sessions *auth.Sessions
 	pepper   string
 	ipSalt   string
 }
 
-func New(pinger Pinger, recorder *tracking.Recorder, pepper, ipSalt string) http.Handler {
-	s := &Server{pinger: pinger, recorder: recorder, pepper: pepper, ipSalt: ipSalt}
+func New(d Deps) http.Handler {
+	s := &Server{
+		pinger:   d.Pinger,
+		recorder: d.Recorder,
+		sessions: d.Sessions,
+		pepper:   d.Pepper,
+		ipSalt:   d.IPSalt,
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /t/{file}", s.pixel)
@@ -31,11 +47,9 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 
-	w.Header().Set("Content-Type", "application/json")
 	if err := s.pinger.PingContext(ctx); err != nil {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		w.Write([]byte(`{"status":"unavailable"}`))
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
 		return
 	}
-	w.Write([]byte(`{"status":"ok"}`))
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

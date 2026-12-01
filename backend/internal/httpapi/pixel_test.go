@@ -47,7 +47,7 @@ func newTestServer(t *testing.T, token string) (http.Handler, *fakeStore, *track
 	t.Helper()
 	fs := &fakeStore{hash: secure.HashToken(token, testPepper)}
 	rec := tracking.NewRecorder(fs, 1, 8)
-	return New(okPinger{}, rec, testPepper, testSalt), fs, rec
+	return New(Deps{Pinger: okPinger{}, Recorder: rec, Pepper: testPepper, IPSalt: testSalt}), fs, rec
 }
 
 func TestPixelReturnsGIFAndRecordsOpen(t *testing.T) {
@@ -127,14 +127,14 @@ func TestHealthReflectsDatabaseState(t *testing.T) {
 	rec := tracking.NewRecorder(&fakeStore{}, 1, 1)
 	defer rec.Close()
 
-	healthy := New(okPinger{}, rec, testPepper, testSalt)
+	healthy := New(Deps{Pinger: okPinger{}, Recorder: rec, Pepper: testPepper, IPSalt: testSalt})
 	w := httptest.NewRecorder()
 	healthy.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if w.Code != http.StatusOK {
 		t.Fatalf("healthy status %d", w.Code)
 	}
 
-	broken := New(okPinger{err: context.DeadlineExceeded}, rec, testPepper, testSalt)
+	broken := New(Deps{Pinger: okPinger{err: context.DeadlineExceeded}, Recorder: rec, Pepper: testPepper, IPSalt: testSalt})
 	w = httptest.NewRecorder()
 	broken.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if w.Code != http.StatusServiceUnavailable {
