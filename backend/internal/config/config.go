@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"strconv"
+
+	"github.com/Viinuthaa/seenly/backend/internal/auth"
 )
 
 type Config struct {
@@ -13,6 +15,8 @@ type Config struct {
 	TokenPepper     string
 	IPSalt          string
 	SessionSecret   string
+	GoogleClientID  string
+	GoogleJWKSURL   string
 	SessionTTLHours int
 	RecorderWorkers int
 	RecorderBuffer  int
@@ -26,6 +30,8 @@ func Load() (Config, error) {
 		TokenPepper:     os.Getenv("TOKEN_PEPPER"),
 		IPSalt:          os.Getenv("IP_SALT"),
 		SessionSecret:   os.Getenv("SESSION_SECRET"),
+		GoogleClientID:  os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleJWKSURL:   getenv("GOOGLE_JWKS_URL", auth.GoogleJWKSURL),
 		SessionTTLHours: getint("SESSION_TTL_HOURS", 720),
 		RecorderWorkers: getint("RECORDER_WORKERS", 8),
 		RecorderBuffer:  getint("RECORDER_BUFFER", 4096),
@@ -41,6 +47,9 @@ func Load() (Config, error) {
 	}
 	if len(cfg.SessionSecret) < 32 {
 		return Config{}, errors.New("SESSION_SECRET must be at least 32 characters")
+	}
+	if cfg.GoogleClientID == "" {
+		return Config{}, errors.New("GOOGLE_CLIENT_ID is required")
 	}
 	return cfg, nil
 }

@@ -54,6 +54,8 @@ func run() error {
 			Pinger:   conn,
 			Recorder: recorder,
 			Sessions: sessions,
+			Verifier: auth.NewGoogleVerifier(cfg.GoogleClientID, cfg.GoogleJWKSURL),
+			Users:    store.New(conn),
 			Pepper:   cfg.TokenPepper,
 			IPSalt:   cfg.IPSalt,
 		}),

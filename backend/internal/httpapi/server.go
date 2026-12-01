@@ -17,6 +17,8 @@ type Deps struct {
 	Pinger   Pinger
 	Recorder *tracking.Recorder
 	Sessions *auth.Sessions
+	Verifier IDVerifier
+	Users    Users
 	Pepper   string
 	IPSalt   string
 }
@@ -25,6 +27,8 @@ type Server struct {
 	pinger   Pinger
 	recorder *tracking.Recorder
 	sessions *auth.Sessions
+	verifier IDVerifier
+	users    Users
 	pepper   string
 	ipSalt   string
 }
@@ -34,12 +38,15 @@ func New(d Deps) http.Handler {
 		pinger:   d.Pinger,
 		recorder: d.Recorder,
 		sessions: d.Sessions,
+		verifier: d.Verifier,
+		users:    d.Users,
 		pepper:   d.Pepper,
 		ipSalt:   d.IPSalt,
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /t/{file}", s.pixel)
+	mux.HandleFunc("POST /v1/auth/google", s.login)
 	return mux
 }
 

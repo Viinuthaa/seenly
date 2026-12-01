@@ -16,6 +16,11 @@ func New(db *sql.DB) *Store {
 	return &Store{db: db}
 }
 
+type User struct {
+	ID    string
+	Email string
+}
+
 type Email struct {
 	ID              string
 	TrackingEnabled bool
@@ -46,4 +51,15 @@ func (s *Store) RecordOpen(ctx context.Context, o Open) error {
 		o.EmailID, o.IPHash, o.UserAgent,
 	)
 	return err
+}
+
+func (s *Store) UpsertUser(ctx context.Context, googleSub, email string) (User, error) {
+	var u User
+	err := s.db.QueryRowContext(ctx,
+		`insert into users (google_sub, email) values ($1, $2)
+		 on conflict (google_sub) do update set email = excluded.email
+		 returning id, email`,
+		googleSub, email,
+	).Scan(&u.ID, &u.Email)
+	return u, err
 }
