@@ -83,3 +83,54 @@ func TestCreateEmailIsFoundByTokenHash(t *testing.T) {
 		t.Fatalf("missing hash returned %v, want ErrNotFound", err)
 	}
 }
+
+func TestListEmailsCountsOpensAndIsolatesUsers(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+
+	owner, _ := s.UpsertUser(ctx, "sub-1", "owner@example.com")
+	other, _ := s.UpsertUser(ctx, "sub-2", "other@example.com")
+
+	opened, err := s.CreateEmail(ctx, owner.ID, "hash-opened", "a@example.com", "Opened")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateEmail(ctx, owner.ID, "hash-unopened", "b@example.com", "Unopened"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateEmail(ctx, other.ID, "hash-other", "c@example.com", "Not yours"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 3; i++ {
+		if err := s.RecordOpen(ctx, Open{EmailID: opened, IPHash: "ip", UserAgent: "ua"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	list, err := s.ListEmails(ctx, owner.ID, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 {
+		t.Fatalf("listed %d emails, want 2", len(list))
+	}
+	byID := map[string]EmailSummary{}
+	for _, e := range list {
+		byID[e.Subject] = e
+	}
+	if byID["Opened"].OpenCount != 3 || byID["Opened"].LastOpenedAt == nil {
+		t.Fatalf("opened email %+v", byID["Opened"])
+	}
+	if byID["Unopened"].OpenCount != 0 || byID["Unopened"].LastOpenedAt != nil {
+		t.Fatalf("unopened email %+v", byID["Unopened"])
+	}
+
+	limited, err := s.ListEmails(ctx, owner.ID, 1)
+	if err != nil || len(limited) != 1 {
+		t.Fatalf("limit not applied: %d, %v", len(limited), err)
+	}
+	empty, err := s.ListEmails(ctx, "00000000-0000-0000-0000-000000000000", 50)
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Fatalf("unknown user: %v, %v", empty, err)
+	}
+}
