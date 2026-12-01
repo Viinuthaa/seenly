@@ -168,3 +168,26 @@ func (s *Store) ListOpens(ctx context.Context, userID, emailID string, limit int
 	}
 	return opens, rows.Err()
 }
+
+func (s *Store) PurgeBefore(ctx context.Context, cutoff time.Time) (int64, int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer tx.Rollback()
+
+	oldOpens, err := tx.ExecContext(ctx, `delete from opens where opened_at < $1`, cutoff)
+	if err != nil {
+		return 0, 0, err
+	}
+	oldEmails, err := tx.ExecContext(ctx, `delete from emails where sent_at < $1`, cutoff)
+	if err != nil {
+		return 0, 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, 0, err
+	}
+	opens, _ := oldOpens.RowsAffected()
+	emails, _ := oldEmails.RowsAffected()
+	return opens, emails, nil
+}

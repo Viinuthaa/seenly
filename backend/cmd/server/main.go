@@ -14,6 +14,7 @@ import (
 	"github.com/Viinuthaa/seenly/backend/internal/config"
 	"github.com/Viinuthaa/seenly/backend/internal/db"
 	"github.com/Viinuthaa/seenly/backend/internal/httpapi"
+	"github.com/Viinuthaa/seenly/backend/internal/retention"
 	"github.com/Viinuthaa/seenly/backend/internal/store"
 	"github.com/Viinuthaa/seenly/backend/internal/tracking"
 )
@@ -46,6 +47,8 @@ func run() error {
 
 	appStore := store.New(conn)
 	recorder := tracking.NewRecorder(appStore, cfg.RecorderWorkers, cfg.RecorderBuffer)
+
+	go retention.New(appStore, cfg.RetentionDays, time.Hour).Run(ctx)
 
 	sessions := auth.NewSessions(cfg.SessionSecret, time.Duration(cfg.SessionTTLHours)*time.Hour)
 

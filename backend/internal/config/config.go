@@ -18,6 +18,7 @@ type Config struct {
 	GoogleClientID  string
 	GoogleJWKSURL   string
 	PublicBaseURL   string
+	RetentionDays   int
 	SessionTTLHours int
 	RecorderWorkers int
 	RecorderBuffer  int
@@ -34,6 +35,7 @@ func Load() (Config, error) {
 		GoogleClientID:  os.Getenv("GOOGLE_CLIENT_ID"),
 		GoogleJWKSURL:   getenv("GOOGLE_JWKS_URL", auth.GoogleJWKSURL),
 		PublicBaseURL:   os.Getenv("PUBLIC_BASE_URL"),
+		RetentionDays:   getint("RETENTION_DAYS", 90),
 		SessionTTLHours: getint("SESSION_TTL_HOURS", 720),
 		RecorderWorkers: getint("RECORDER_WORKERS", 8),
 		RecorderBuffer:  getint("RECORDER_BUFFER", 4096),

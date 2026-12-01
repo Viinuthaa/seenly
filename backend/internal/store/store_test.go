@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/Viinuthaa/seenly/backend/internal/db"
 )
@@ -187,5 +188,42 @@ func TestListOpensChecksOwnership(t *testing.T) {
 	}
 	if _, err := s.ListOpens(ctx, owner.ID, "00000000-0000-0000-0000-000000000000", 50); err != ErrNotFound {
 		t.Fatalf("unknown email got %v, want ErrNotFound", err)
+	}
+}
+
+func TestPurgeBeforeRemovesOnlyOldData(t *testing.T) {
+	s, conn := testStore(t)
+	ctx := context.Background()
+
+	user, _ := s.UpsertUser(ctx, "sub-1", "me@example.com")
+	oldID, _ := s.CreateEmail(ctx, user.ID, "hash-old", "a@example.com", "Old")
+	newID, _ := s.CreateEmail(ctx, user.ID, "hash-new", "b@example.com", "New")
+	if _, err := conn.ExecContext(ctx, `update emails set sent_at = now() - interval '100 days' where id = $1`, oldID); err != nil {
+		t.Fatal(err)
+	}
+	s.RecordOpen(ctx, Open{EmailID: oldID, IPHash: "ip", UserAgent: "ua", Classification: "human", Confidence: 80})
+	s.RecordOpen(ctx, Open{EmailID: newID, IPHash: "ip", UserAgent: "ua", Classification: "human", Confidence: 80})
+	if _, err := conn.ExecContext(ctx, `update opens set opened_at = now() - interval '95 days' where email_id = $1`, newID); err != nil {
+		t.Fatal(err)
+	}
+	s.RecordOpen(ctx, Open{EmailID: newID, IPHash: "ip", UserAgent: "ua", Classification: "human", Confidence: 80})
+
+	opens, emails, err := s.PurgeBefore(ctx, time.Now().Add(-90*24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if emails != 1 {
+		t.Fatalf("deleted %d emails, want 1", emails)
+	}
+	if opens < 1 {
+		t.Fatalf("deleted %d opens, want at least 1", opens)
+	}
+
+	list, err := s.ListEmails(ctx, user.ID, 50)
+	if err != nil || len(list) != 1 || list[0].Subject != "New" {
+		t.Fatalf("remaining emails %+v, %v", list, err)
+	}
+	if list[0].OpenCount != 1 {
+		t.Fatalf("remaining email has %d opens, want 1 recent open", list[0].OpenCount)
 	}
 }
