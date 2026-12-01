@@ -59,6 +59,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("POST /v1/auth/google", s.login)
 	mux.HandleFunc("POST /v1/emails", s.authed(s.createEmail))
 	mux.HandleFunc("GET /v1/emails", s.authed(s.listEmails))
+	mux.HandleFunc("GET /v1/emails/{id}/opens", s.authed(s.listOpens))
 	return mux
 }
 

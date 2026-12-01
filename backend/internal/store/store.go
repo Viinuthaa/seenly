@@ -40,6 +40,13 @@ type EmailSummary struct {
 	LastHumanOpenAt *time.Time
 }
 
+type OpenRecord struct {
+	OpenedAt         time.Time
+	Classification   string
+	Confidence       int
+	SecondsSinceSend int
+}
+
 type Open struct {
 	EmailID          string
 	IPHash           string
@@ -123,4 +130,41 @@ func (s *Store) ListEmails(ctx context.Context, userID string, limit int) ([]Ema
 		emails = append(emails, e)
 	}
 	return emails, rows.Err()
+}
+
+func (s *Store) ListOpens(ctx context.Context, userID, emailID string, limit int) ([]OpenRecord, error) {
+	var owned bool
+	err := s.db.QueryRowContext(ctx,
+		`select exists (select 1 from emails where id = $1 and user_id = $2)`,
+		emailID, userID,
+	).Scan(&owned)
+	if err != nil {
+		return nil, err
+	}
+	if !owned {
+		return nil, ErrNotFound
+	}
+
+	rows, err := s.db.QueryContext(ctx,
+		`select opened_at, classification, coalesce(confidence, 0), seconds_since_send
+		 from opens
+		 where email_id = $1
+		 order by opened_at desc
+		 limit $2`,
+		emailID, limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	opens := []OpenRecord{}
+	for rows.Next() {
+		var o OpenRecord
+		if err := rows.Scan(&o.OpenedAt, &o.Classification, &o.Confidence, &o.SecondsSinceSend); err != nil {
+			return nil, err
+		}
+		opens = append(opens, o)
+	}
+	return opens, rows.Err()
 }

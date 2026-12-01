@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +14,8 @@ import (
 	"github.com/Viinuthaa/seenly/backend/internal/secure"
 	"github.com/Viinuthaa/seenly/backend/internal/store"
 )
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 const (
 	maxRecipientChars = 1000
@@ -23,6 +27,7 @@ const (
 type Emails interface {
 	CreateEmail(ctx context.Context, userID, tokenHash, recipient, subject string) (string, error)
 	ListEmails(ctx context.Context, userID string, limit int) ([]store.EmailSummary, error)
+	ListOpens(ctx context.Context, userID, emailID string, limit int) ([]store.OpenRecord, error)
 }
 
 type createEmailRequest struct {
@@ -118,4 +123,51 @@ func (s *Server) listEmails(w http.ResponseWriter, r *http.Request, userID strin
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"emails": views})
+}
+
+type openView struct {
+	OpenedAt         time.Time `json:"opened_at"`
+	Classification   string    `json:"classification"`
+	Confidence       int       `json:"confidence"`
+	SecondsSinceSend int       `json:"seconds_since_send"`
+}
+
+func (s *Server) listOpens(w http.ResponseWriter, r *http.Request, userID string) {
+	emailID := r.PathValue("id")
+	if !uuidPattern.MatchString(emailID) {
+		writeError(w, http.StatusNotFound, "Email not found.")
+		return
+	}
+
+	limit := defaultListLimit
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > maxListLimit {
+			writeError(w, http.StatusBadRequest, "limit must be a number from 1 to 200.")
+			return
+		}
+		limit = n
+	}
+
+	opens, err := s.emails.ListOpens(r.Context(), userID, emailID, limit)
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "Email not found.")
+		return
+	}
+	if err != nil {
+		slog.Error("list opens", "err", err)
+		writeError(w, http.StatusInternalServerError, "Could not load opens. Try again.")
+		return
+	}
+
+	views := make([]openView, len(opens))
+	for i, o := range opens {
+		views[i] = openView{
+			OpenedAt:         o.OpenedAt,
+			Classification:   o.Classification,
+			Confidence:       o.Confidence,
+			SecondsSinceSend: o.SecondsSinceSend,
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"opens": views})
 }

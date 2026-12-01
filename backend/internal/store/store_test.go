@@ -164,3 +164,28 @@ func TestRecordOpenPersistsClassification(t *testing.T) {
 		t.Fatal("email lookup did not return sent_at")
 	}
 }
+
+func TestListOpensChecksOwnership(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+
+	owner, _ := s.UpsertUser(ctx, "sub-1", "owner@example.com")
+	other, _ := s.UpsertUser(ctx, "sub-2", "other@example.com")
+	id, _ := s.CreateEmail(ctx, owner.ID, "hash-1", "a@example.com", "Hi")
+	s.RecordOpen(ctx, Open{EmailID: id, IPHash: "ip", UserAgent: "ua", SecondsSinceSend: 600, Classification: "human", Confidence: 85})
+	s.RecordOpen(ctx, Open{EmailID: id, IPHash: "ip", UserAgent: "curl/8", SecondsSinceSend: 1, Classification: "automatic", Confidence: 95})
+
+	opens, err := s.ListOpens(ctx, owner.ID, id, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(opens) != 2 || opens[0].OpenedAt.Before(opens[1].OpenedAt) {
+		t.Fatalf("unexpected opens %+v", opens)
+	}
+	if _, err := s.ListOpens(ctx, other.ID, id, 50); err != ErrNotFound {
+		t.Fatalf("another user got %v, want ErrNotFound", err)
+	}
+	if _, err := s.ListOpens(ctx, owner.ID, "00000000-0000-0000-0000-000000000000", 50); err != ErrNotFound {
+		t.Fatalf("unknown email got %v, want ErrNotFound", err)
+	}
+}
