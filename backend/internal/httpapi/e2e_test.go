@@ -142,18 +142,26 @@ func TestEndToEndSignInCreateOpenAndList(t *testing.T) {
 	json.Unmarshal(raw, &created)
 	pixelPath := created.PixelURL[strings.Index(created.PixelURL, "/t/"):]
 
-	req, _ := http.NewRequest(http.MethodGet, api.URL+pixelPath, nil)
-	req.Header.Set("X-Forwarded-For", "198.51.100.7")
-	req.Header.Set("User-Agent", "Mozilla/5.0 e2e")
-	resp, err := client.Do(req)
-	if err != nil {
+	loadPixel := func(userAgent string) {
+		req, _ := http.NewRequest(http.MethodGet, api.URL+pixelPath, nil)
+		req.Header.Set("X-Forwarded-For", "198.51.100.7")
+		req.Header.Set("User-Agent", userAgent)
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pixel, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || !bytes.Equal(pixel, transparentGIF) {
+			t.Fatalf("pixel status %d", resp.StatusCode)
+		}
+	}
+
+	loadPixel("Mozilla/5.0 (X11; Linux x86_64) Chrome/119.0")
+	if _, err := conn.ExecContext(ctx, `update emails set sent_at = now() - interval '10 minutes'`); err != nil {
 		t.Fatal(err)
 	}
-	pixel, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || !bytes.Equal(pixel, transparentGIF) {
-		t.Fatalf("pixel status %d", resp.StatusCode)
-	}
+	loadPixel("Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)")
 
 	var listed struct {
 		Emails []emailView `json:"emails"`
@@ -163,7 +171,7 @@ func TestEndToEndSignInCreateOpenAndList(t *testing.T) {
 		_, raw = doJSON(t, client, http.MethodGet, api.URL+"/v1/emails", alice, "")
 		listed.Emails = nil
 		json.Unmarshal(raw, &listed)
-		if len(listed.Emails) == 1 && listed.Emails[0].OpenCount == 1 {
+		if len(listed.Emails) == 1 && listed.Emails[0].OpenCount == 2 {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -172,7 +180,7 @@ func TestEndToEndSignInCreateOpenAndList(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	got := listed.Emails[0]
-	if got.Recipient != "dana@example.com" || got.Subject != "Proposal" || got.LastOpenedAt == nil {
+	if got.Recipient != "dana@example.com" || got.Subject != "Proposal" || got.HumanOpens != 1 || got.AutomaticOpens != 1 || got.LastHumanOpenAt == nil {
 		t.Fatalf("unexpected email %+v", got)
 	}
 

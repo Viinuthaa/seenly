@@ -80,7 +80,9 @@ type emailView struct {
 	TrackingEnabled bool       `json:"tracking_enabled"`
 	SentAt          time.Time  `json:"sent_at"`
 	OpenCount       int        `json:"open_count"`
-	LastOpenedAt    *time.Time `json:"last_opened_at"`
+	HumanOpens      int        `json:"human_open_count"`
+	AutomaticOpens  int        `json:"automatic_open_count"`
+	LastHumanOpenAt *time.Time `json:"last_human_opened_at"`
 }
 
 func (s *Server) listEmails(w http.ResponseWriter, r *http.Request, userID string) {
@@ -110,7 +112,9 @@ func (s *Server) listEmails(w http.ResponseWriter, r *http.Request, userID strin
 			TrackingEnabled: e.TrackingEnabled,
 			SentAt:          e.SentAt,
 			OpenCount:       e.OpenCount,
-			LastOpenedAt:    e.LastOpenedAt,
+			HumanOpens:      e.HumanOpens,
+			AutomaticOpens:  e.AutomaticOpens,
+			LastHumanOpenAt: e.LastHumanOpenAt,
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"emails": views})

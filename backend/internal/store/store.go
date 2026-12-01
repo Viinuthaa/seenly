@@ -35,7 +35,9 @@ type EmailSummary struct {
 	TrackingEnabled bool
 	SentAt          time.Time
 	OpenCount       int
-	LastOpenedAt    *time.Time
+	HumanOpens      int
+	AutomaticOpens  int
+	LastHumanOpenAt *time.Time
 }
 
 type Open struct {
@@ -90,7 +92,10 @@ func (s *Store) CreateEmail(ctx context.Context, userID, tokenHash, recipient, s
 
 func (s *Store) ListEmails(ctx context.Context, userID string, limit int) ([]EmailSummary, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`select e.id, e.recipient, e.subject, e.tracking_enabled, e.sent_at, count(o.id), max(o.opened_at)
+		`select e.id, e.recipient, e.subject, e.tracking_enabled, e.sent_at, count(o.id),
+		        count(o.id) filter (where o.classification = 'human'),
+		        count(o.id) filter (where o.classification = 'automatic'),
+		        max(o.opened_at) filter (where o.classification = 'human')
 		 from emails e
 		 left join opens o on o.email_id = e.id
 		 where e.user_id = $1
@@ -108,12 +113,12 @@ func (s *Store) ListEmails(ctx context.Context, userID string, limit int) ([]Ema
 	for rows.Next() {
 		var e EmailSummary
 		var last sql.NullTime
-		if err := rows.Scan(&e.ID, &e.Recipient, &e.Subject, &e.TrackingEnabled, &e.SentAt, &e.OpenCount, &last); err != nil {
+		if err := rows.Scan(&e.ID, &e.Recipient, &e.Subject, &e.TrackingEnabled, &e.SentAt, &e.OpenCount, &e.HumanOpens, &e.AutomaticOpens, &last); err != nil {
 			return nil, err
 		}
 		if last.Valid {
 			t := last.Time
-			e.LastOpenedAt = &t
+			e.LastHumanOpenAt = &t
 		}
 		emails = append(emails, e)
 	}

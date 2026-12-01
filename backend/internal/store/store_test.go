@@ -107,6 +107,10 @@ func TestListEmailsCountsOpensAndIsolatesUsers(t *testing.T) {
 		}
 	}
 
+	if err := s.RecordOpen(ctx, Open{EmailID: opened, IPHash: "ip", UserAgent: "curl/8", SecondsSinceSend: 1, Classification: "automatic", Confidence: 95}); err != nil {
+		t.Fatal(err)
+	}
+
 	list, err := s.ListEmails(ctx, owner.ID, 50)
 	if err != nil {
 		t.Fatal(err)
@@ -118,10 +122,10 @@ func TestListEmailsCountsOpensAndIsolatesUsers(t *testing.T) {
 	for _, e := range list {
 		byID[e.Subject] = e
 	}
-	if byID["Opened"].OpenCount != 3 || byID["Opened"].LastOpenedAt == nil {
+	if byID["Opened"].OpenCount != 4 || byID["Opened"].HumanOpens != 3 || byID["Opened"].AutomaticOpens != 1 || byID["Opened"].LastHumanOpenAt == nil {
 		t.Fatalf("opened email %+v", byID["Opened"])
 	}
-	if byID["Unopened"].OpenCount != 0 || byID["Unopened"].LastOpenedAt != nil {
+	if byID["Unopened"].OpenCount != 0 || byID["Unopened"].HumanOpens != 0 || byID["Unopened"].LastHumanOpenAt != nil {
 		t.Fatalf("unopened email %+v", byID["Unopened"])
 	}
 

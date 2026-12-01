@@ -150,7 +150,7 @@ func getEmails(h http.Handler, token, query string) *httptest.ResponseRecorder {
 func TestListEmailsReturnsViewsAndDefaultLimit(t *testing.T) {
 	opened := time.Date(2026, 11, 30, 9, 15, 0, 0, time.UTC)
 	fe := &fakeEmails{list: []store.EmailSummary{
-		{ID: "e1", Recipient: "a@example.com", Subject: "One", TrackingEnabled: true, SentAt: opened.Add(-time.Hour), OpenCount: 2, LastOpenedAt: &opened},
+		{ID: "e1", Recipient: "a@example.com", Subject: "One", TrackingEnabled: true, SentAt: opened.Add(-time.Hour), OpenCount: 3, HumanOpens: 2, AutomaticOpens: 1, LastHumanOpenAt: &opened},
 		{ID: "e2", Recipient: "b@example.com", Subject: "Two", TrackingEnabled: true, SentAt: opened.Add(-2 * time.Hour)},
 	}}
 	h, token := emailsServer(fe)
@@ -168,11 +168,11 @@ func TestListEmailsReturnsViewsAndDefaultLimit(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if len(body.Emails) != 2 || body.Emails[0].OpenCount != 2 || body.Emails[0].LastOpenedAt == nil || body.Emails[1].LastOpenedAt != nil {
+	if len(body.Emails) != 2 || body.Emails[0].OpenCount != 3 || body.Emails[0].HumanOpens != 2 || body.Emails[0].AutomaticOpens != 1 || body.Emails[0].LastHumanOpenAt == nil || body.Emails[1].LastHumanOpenAt != nil {
 		t.Fatalf("unexpected emails %+v", body.Emails)
 	}
-	if !strings.Contains(w.Body.String(), `"last_opened_at":null`) {
-		t.Fatal("unopened email does not serialise last_opened_at as null")
+	if !strings.Contains(w.Body.String(), `"last_human_opened_at":null`) {
+		t.Fatal("unopened email does not serialise last_human_opened_at as null")
 	}
 }
 
