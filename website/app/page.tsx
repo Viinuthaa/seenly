@@ -1,9 +1,13 @@
-import { site } from "@/lib/site";
+import { Nav } from "@/components/Nav";
+import { Hero } from "@/components/Hero";
 
 export default function Home() {
   return (
-    <main id="main" className="flex min-h-screen items-center justify-center px-4">
-      <h1 className="heading-1 heading-gradient">{site.name}</h1>
-    </main>
+    <>
+      <Nav />
+      <main id="main">
+        <Hero />
+      </main>
+    </>
   );
 }

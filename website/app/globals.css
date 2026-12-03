@@ -104,19 +104,19 @@
   }
 
   .caption-1 {
-    @apply text-sm font-medium;
+    @apply text-sm font-medium text-pretty;
   }
   .caption-2 {
-    @apply text-sm font-normal;
+    @apply text-sm font-normal text-pretty;
   }
   .caption-3 {
-    @apply text-xs font-semibold;
+    @apply text-xs font-semibold text-pretty;
   }
   .caption-4 {
-    @apply text-xs font-medium;
+    @apply text-xs font-medium text-pretty;
   }
   .caption-5 {
-    @apply text-xs font-normal;
+    @apply text-xs font-normal text-pretty;
   }
 
   .heading-gradient {
