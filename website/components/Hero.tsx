@@ -23,7 +23,7 @@ export function Hero() {
             <CtaButton />
             <p className="caption-2 flex items-center gap-2 text-ink-soft">
               <ShieldCheck className="size-4 shrink-0" weight="bold" aria-hidden="true" />
-              Free, no credit card, and message bodies are never stored.
+              <span className="text-balance">Free, no credit card, and message bodies are never stored.</span>
             </p>
             {!site.chromeStoreUrl && (
               <p className="caption-2 text-ink-soft">The Chrome Web Store listing is coming soon.</p>

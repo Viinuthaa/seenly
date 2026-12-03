@@ -24,7 +24,9 @@ export function Nav() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id);
+          const id = entry.target.id;
+          if (entry.isIntersecting) setActive(id);
+          else setActive((prev) => (prev === id ? "" : prev));
         }
       },
       { rootMargin: "-40% 0px -50% 0px" },
