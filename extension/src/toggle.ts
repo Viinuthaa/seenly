@@ -14,6 +14,7 @@ const css = `
 export type Toggle = {
   element: HTMLButtonElement;
   isOn(): boolean;
+  hasNote(): boolean;
   setNote(message: string | null): void;
 };
 
@@ -56,6 +57,7 @@ export function createToggle(doc: Document): Toggle {
   return {
     element,
     isOn: () => element.getAttribute("aria-checked") === "true",
+    hasNote: () => !note.hidden && note.textContent !== "",
     setNote(message) {
       if (!note.isConnected) element.insertAdjacentElement("afterend", note);
       note.textContent = message ?? "";
