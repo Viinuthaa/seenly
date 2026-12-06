@@ -58,6 +58,29 @@ func (r *Recorder) Dropped() int64 {
 	return r.dropped.Load()
 }
 
+func (r *Recorder) takeDrops(reported *int64) int64 {
+	total := r.dropped.Load()
+	fresh := total - *reported
+	*reported = total
+	return fresh
+}
+
+func (r *Recorder) LogDrops(ctx context.Context, interval time.Duration) {
+	var reported int64
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if fresh := r.takeDrops(&reported); fresh > 0 {
+				slog.Warn("opens dropped because the write queue was full", "dropped", fresh, "total", r.dropped.Load())
+			}
+		}
+	}
+}
+
 func (r *Recorder) Close() {
 	close(r.jobs)
 	r.wg.Wait()

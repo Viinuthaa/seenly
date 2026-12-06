@@ -49,6 +49,7 @@ func run() error {
 	recorder := tracking.NewRecorder(appStore, cfg.RecorderWorkers, cfg.RecorderBuffer)
 
 	go retention.New(appStore, cfg.RetentionDays, time.Hour).Run(ctx)
+	go recorder.LogDrops(ctx, 30*time.Second)
 
 	sessions := auth.NewSessions(cfg.SessionSecret, time.Duration(cfg.SessionTTLHours)*time.Hour)
 

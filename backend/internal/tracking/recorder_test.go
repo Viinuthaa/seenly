@@ -125,3 +125,24 @@ func TestRecorderTreatsClockSkewAsInstantOpen(t *testing.T) {
 		t.Fatalf("unexpected records %+v", fs.records)
 	}
 }
+
+func TestTakeDropsReportsOnlyNewDrops(t *testing.T) {
+	r := newRecorder(&fakeStore{}, 1, 1, time.Now)
+	defer r.Close()
+
+	var reported int64
+	if got := r.takeDrops(&reported); got != 0 {
+		t.Fatalf("fresh recorder reported %d drops", got)
+	}
+	r.dropped.Add(5)
+	if got := r.takeDrops(&reported); got != 5 {
+		t.Fatalf("reported %d drops, want 5", got)
+	}
+	if got := r.takeDrops(&reported); got != 0 {
+		t.Fatalf("same drops reported twice: %d", got)
+	}
+	r.dropped.Add(2)
+	if got := r.takeDrops(&reported); got != 2 {
+		t.Fatalf("reported %d drops, want 2", got)
+	}
+}
