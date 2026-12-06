@@ -6,5 +6,5 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   chromeStoreUrl: process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? "",
   repoUrl: "https://github.com/Viinuthaa/seenly",
-  contactEmail: "{{contact_email}}",
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "{{contact_email}}",
 };
