@@ -1,0 +1,31 @@
+databases:
+  - name: seenly-db
+    databaseName: seenly
+    user: seenly
+    plan: free
+
+services:
+  - type: web
+    name: seenly-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seenly-db
+          property: connectionString
+      - key: TOKEN_PEPPER
+        generateValue: true
+      - key: IP_SALT
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: RETENTION_DAYS
+        value: "90"
