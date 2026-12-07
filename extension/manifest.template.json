@@ -3,6 +3,7 @@
   "name": "Seenly",
   "version": "0.1.0",
   "description": "See which Gmail emails get opened, and whether a person opened them.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAruxKQeghKrQj76F/YMvd52fUnmb50fH+XXa0v3as8XMWo1zZ+I0YNES2030apx7FQFajW3tiB20znGre0xjwa6ckcpqUBv5DaO/MqAnQKD/E8of0xRSt35BfXZ7PabANc5/h0gGiBW09etUKozvyF8lwoMtzVJyJTtRFk87wNNOyIXZbzlwH+yPMuy1MXl4/N32AZlX+fmoaZRAT0WLQTCFNgFdowCA6ZF72ktZSgpxCY1+Dk7cW7sLh3zoQ0BpxJwiI8ePlTXjx8bCPE7jXeA9kTgya2KHadghN0nz2Ymi/gyJZA/JSiwjLDCgdpIOMpn4vHqQxF411T+JpqM5t0wIDAQAB",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -15,12 +16,22 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["identity", "storage"],
-  "host_permissions": ["https://mail.google.com/*", "__API_ORIGIN__/*"],
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "__API_ORIGIN__/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://mail.google.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

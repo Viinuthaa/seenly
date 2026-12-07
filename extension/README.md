@@ -30,16 +30,17 @@ npm run build
 
 1. Open `chrome://extensions` and switch on Developer mode.
 2. Choose Load unpacked and select the `dist` folder.
-3. Copy the extension ID shown on the card. You need it for the Google setup below.
+
+The extension ID is fixed by the `key` in the manifest, so it is the same on every computer and from every folder: `cdekmhnbcdolenehijbcajbkocioahgg`
 
 ## Google sign in setup
 
 1. In the Google Cloud Console, create a project and configure the OAuth consent screen. Add your own Google account as a test user.
 2. Create an OAuth client ID of type Web application.
-3. Add this authorized redirect URI, with your extension ID in place of the placeholder: `https://EXTENSION_ID.chromiumapp.org/`
+3. Add this authorized redirect URI: `https://cdekmhnbcdolenehijbcajbkocioahgg.chromiumapp.org/`
 4. Build the extension with that client ID, and start the backend with the same value in `GOOGLE_CLIENT_ID`. The backend rejects tokens issued for any other client.
 
-Loading the extension from a different folder changes its ID, so the redirect URI must be updated if that happens.
+If you publish the extension in the Chrome Web Store, the store assigns its own ID. Remove the `key` line from `manifest.template.json` before uploading, and add the new redirect address to the Google OAuth client.
 
 ## Tests
 
