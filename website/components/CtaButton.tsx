@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GoogleChromeLogo } from "@phosphor-icons/react/dist/ssr";
 import { site } from "@/lib/site";
 
@@ -14,26 +15,19 @@ export function CtaButton({ size = "md", label = "Add Seenly to Chrome", classNa
   const text = size === "sm" ? "button-sm" : "button-md";
   const icon = size === "sm" ? "size-4" : "size-6";
 
+  const look = `${base} ${text} bg-ink text-surface-base hover:bg-[#e6e6e6] active:scale-[0.98] ${className}`;
+
   if (!site.chromeStoreUrl) {
     return (
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        title="The Chrome Web Store listing is coming soon"
-        className={`${base} ${text} cursor-not-allowed bg-surface-three text-ink-soft ${className}`}
-      >
+      <Link href="/install" className={look}>
         <GoogleChromeLogo className={icon} weight="bold" aria-hidden="true" />
         {label}
-      </button>
+      </Link>
     );
   }
 
   return (
-    <a
-      href={site.chromeStoreUrl}
-      className={`${base} ${text} bg-ink text-surface-base hover:bg-[#e6e6e6] active:scale-[0.98] ${className}`}
-    >
+    <a href={site.chromeStoreUrl} className={look}>
       <GoogleChromeLogo className={icon} weight="bold" aria-hidden="true" />
       {label}
     </a>

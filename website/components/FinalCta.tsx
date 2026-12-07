@@ -16,7 +16,7 @@ export function FinalCta() {
           <div className="mt-8 flex flex-col items-start gap-4">
             <CtaButton />
             {!site.chromeStoreUrl && (
-              <p className="caption-2 text-ink-soft">The Chrome Web Store listing is coming soon.</p>
+              <p className="caption-2 text-ink-soft">Installs from GitHub in about a minute. No store account needed.</p>
             )}
           </div>
         </div>

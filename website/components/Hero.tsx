@@ -26,7 +26,7 @@ export function Hero() {
               <span className="text-balance">Free, no credit card, and message bodies are never stored.</span>
             </p>
             {!site.chromeStoreUrl && (
-              <p className="caption-2 text-ink-soft">The Chrome Web Store listing is coming soon.</p>
+              <p className="caption-2 text-ink-soft">Installs from GitHub in about a minute. No store account needed.</p>
             )}
           </div>
         </div>

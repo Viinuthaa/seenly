@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 
 type LegalPageProps = {
   title: string;
-  updated: string;
+  updated?: string;
   children: React.ReactNode;
 };
 
@@ -30,7 +30,7 @@ export function LegalPage({ title, updated, children }: LegalPageProps) {
       <main id="main" className="px-4 py-16 sm:px-6">
         <article className="mx-auto max-w-3xl">
           <h1 className="heading-2">{title}</h1>
-          <p className="caption-2 mt-4 text-ink-soft">Last updated {updated}</p>
+          {updated && <p className="caption-2 mt-4 text-ink-soft">Last updated {updated}</p>}
           <div className="mt-12 flex flex-col gap-8">{children}</div>
         </article>
       </main>
