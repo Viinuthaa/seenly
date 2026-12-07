@@ -1,0 +1,39 @@
+name: Release extension
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    env:
+      SEENLY_API_URL: ${{ vars.SEENLY_API_URL }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - name: Check release settings
+        run: |
+          test -n "$SEENLY_API_URL" || { echo "Set the SEENLY_API_URL repository variable"; exit 1; }
+          test -n "$GOOGLE_CLIENT_ID" || { echo "Set the GOOGLE_CLIENT_ID repository variable"; exit 1; }
+      - name: Test and build
+        working-directory: extension
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Package
+        working-directory: extension/dist
+        run: zip -r ../../seenly.zip .
+      - name: Publish release
+        run: gh release create "$GITHUB_REF_NAME" seenly.zip --title "Seenly $GITHUB_REF_NAME" --generate-notes

@@ -6,14 +6,14 @@
 | --- | --- | --- |
 | Backend and database | Render | Runs the Go server in Docker with managed Postgres |
 | Website | Vercel | Hosts the Next.js site |
-| Extension | Chrome Web Store | Installed by users, talks to the backend |
+| Extension | GitHub release (or the Chrome Web Store) | Installed by users, talks to the backend |
 
 ## Accounts you need
 
 - A GitHub account with this repository pushed
 - Render (render.com) and Vercel (vercel.com), both can sign in with GitHub
 - A Google Cloud project with an OAuth client, see `extension/README.md`
-- A Chrome Web Store developer account, which has a one time registration fee. Check the current amount when you sign up.
+- Optional: a Chrome Web Store developer account, which has a one time registration fee. Everything works without it.
 
 ## 1. Backend on Render
 
@@ -42,12 +42,12 @@ Change the plan in `render.yaml` or in the dashboard.
 | Name | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | The final address of the site, for example `https://seenly.vercel.app` |
-| `NEXT_PUBLIC_CHROME_STORE_URL` | The Chrome Web Store listing address. Leave empty until it exists. |
+| `NEXT_PUBLIC_CHROME_STORE_URL` | The Chrome Web Store listing address. Leave empty to send visitors to the free install guide. |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | The address shown on the privacy policy and terms pages |
 
 4. Deploy. These variables are read at build time, so after changing one you must redeploy.
 
-Until `NEXT_PUBLIC_CHROME_STORE_URL` is set, the install buttons show as disabled with a note that the listing is coming soon.
+Until `NEXT_PUBLIC_CHROME_STORE_URL` is set, the install buttons lead to the install guide at `/install`.
 
 ## 3. Point the extension at production
 
@@ -60,7 +60,7 @@ $env:GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
 npm run build
 ```
 
-Reload the extension on `chrome://extensions`. The Google OAuth client must list the extension's redirect address (`https://EXTENSION_ID.chromiumapp.org/`), and the backend must run with the same `GOOGLE_CLIENT_ID`.
+Reload the extension on `chrome://extensions`. The Google OAuth client must list the extension's redirect address (`https://cdekmhnbcdolenehijbcajbkocioahgg.chromiumapp.org/`), and the backend must run with the same `GOOGLE_CLIENT_ID`.
 
 ## 4. Check it end to end
 
@@ -70,17 +70,35 @@ Reload the extension on `chrome://extensions`. The Google OAuth client must list
 4. The popup lists it as not opened yet.
 5. Open the message from the second account. Within about 10 seconds the popup shows an open and its rating. Opening it again from the same account may not register, because Gmail caches images it already loaded.
 
-## 5. Publish the extension
+## 5. Share the extension for free, through GitHub
 
-1. Build for production as above, then zip the contents of `extension/dist`.
-2. In the Chrome Web Store developer dashboard create a new item and upload the zip.
-3. The listing asks for:
+The website's install buttons lead to an install guide at `/install` that sends people to the latest GitHub release. This route has no store fee and no review wait.
+
+1. In the repository on GitHub, open Settings, then Secrets and variables, then Actions, then the Variables tab, and add two repository variables:
+   - `SEENLY_API_URL`: the public address of your backend, for example `https://seenly-api.onrender.com`
+   - `GOOGLE_CLIENT_ID`: the OAuth client ID. It is not a secret.
+2. Create a release by pushing a version tag:
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+3. The Release extension workflow tests and builds the extension with those values, zips it as `seenly.zip`, and attaches it to a new GitHub release. The repository must be public for other people to download it.
+4. Anyone follows `/install` to load the zip. The extension ID is the same for everyone, because the manifest contains a fixed key: `cdekmhnbcdolenehijbcajbkocioahgg`. The Google redirect address is therefore always `https://cdekmhnbcdolenehijbcajbkocioahgg.chromiumapp.org/`.
+
+While the Google OAuth app is in Testing mode, only the accounts you add as test users can sign in. Add your friends there, or publish the app from the consent screen.
+
+### Optional: the Chrome Web Store
+
+The store has a one time registration fee and a review that can take days. If you go that way:
+
+1. Remove the `key` line from `extension/manifest.template.json`, build, and zip the contents of `extension/dist`. The store assigns its own extension ID, so add the new redirect address to the Google OAuth client.
+2. Create the item in the developer dashboard and upload the zip. The listing asks for:
    - Privacy policy address: `https://YOUR-SITE/privacy`
    - A single purpose statement, for example: shows when emails you choose to track in Gmail are opened.
    - A reason for each permission: `identity` for Google sign in, `storage` to keep your session, access to `mail.google.com` to add the Track email switch and the tracking image, and access to the Seenly API to create tracked emails and read results.
-4. Review by Google can take several days. After approval, copy the listing address into `NEXT_PUBLIC_CHROME_STORE_URL` on Vercel and redeploy.
-
-The extension ID changes once the store assigns one, so add the new redirect address to the Google OAuth client.
+3. After approval, put the listing address in `NEXT_PUBLIC_CHROME_STORE_URL` on Vercel and redeploy. The install buttons then lead to the store.
 
 ## 6. Measure performance
 
