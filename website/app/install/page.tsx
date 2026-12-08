@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import { LegalPage, LegalSection } from "@/components/LegalPage";
 import { site } from "@/lib/site";
 
@@ -18,12 +19,20 @@ export default function Install() {
       </LegalSection>
 
       <LegalSection heading="1. Download the extension">
+        <p>Download seenly.zip and unzip it so you have a folder of files.</p>
+        <a
+          href={`${site.repoUrl}/releases/latest/download/seenly.zip`}
+          className="button-md inline-flex w-fit items-center gap-2 rounded-lg bg-ink px-3 py-2 text-surface-base transition-[transform,background-color] duration-300 ease-base hover:bg-[#e6e6e6] active:scale-[0.98]"
+        >
+          <DownloadSimple className="size-6" weight="bold" aria-hidden="true" />
+          Download seenly.zip
+        </a>
         <p>
-          Open the{" "}
+          Prefer to look first? Open the{" "}
           <a href={`${site.repoUrl}/releases/latest`} className={linkClass}>
             latest release on GitHub
-          </a>{" "}
-          and download seenly.zip. Unzip it so you have a folder of files.
+          </a>
+          .
         </p>
       </LegalSection>
 
